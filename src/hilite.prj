@@ -1,0 +1,46 @@
+/*
+ * hilite.prj
+ *
+ * Copyright (C) 2016, 2017  Sebastian Heimpel and Henri Lesourd
+ *
+ *  This file is part of hilite.js.
+ *
+ *  hilite.js is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  hilite.js is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with hilite.js.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+include "defs.js";
+include "langs.js";
+include "util.js";
+include "tokenizer.js";
+include "parser.js";
+include "pretty.js";
+include "transforms.js";
+include "inherit_attrs.js";
+include "dom.js";
+include "hilite_cli.js";
+
+// Start
+function installOnload(f) {
+  var oldf=window.onload;
+  if (typeof oldf!='function') window.onload=f;
+  else {
+    window.onload=function() {
+      oldf();
+      f();
+    }
+  }
+}
+installOnload(function() {
+  hiliteInit(false);
+});

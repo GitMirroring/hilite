@@ -1,0 +1,25 @@
+
+  hilite.js: Highlighting the Web
+
+    Copyright (C) 2016, 2017  Sebastian Heimpel and Henri Lesourd
+
+
+  hilite.js is a simple syntax highlighting library for the web. 
+
+  In hilite.js, syntax highlighting can be conveniently done by the author
+  by means of a number of tags, that are used to markup the text where
+  highlightings are desired, either to perform syntax coloring of pure
+  code blocks, or to perform plaintext highlighting of a section of text
+  mixing code elements and natural language.
+
+  hilite.js is distributed under the GNU General Public License - see the
+  accompanying COPYING file for more details.
+
+  It is available (along with more information and material) at:
+
+     http://hilite.cmsgo.net
+
+
+Copying and distribution of this file, with or without modification, are
+permitted in any medium without royalty provided the copyright notice and
+this notice are preserved. This file is offered as-is, without any warranty.

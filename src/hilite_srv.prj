@@ -1,0 +1,248 @@
+/*
+ * hilite_srv.js
+ *
+ * Copyright (C) 2016, 2017  Sebastian Heimpel and Henri Lesourd
+ *
+ *  This file is part of hilite.js.
+ *
+ *  hilite.js is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  hilite.js is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with hilite.js.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// Includes
+var fs=require('fs');
+var path=require('path');
+
+include "defs.js";
+include "langs.js";
+include "util.js";
+include "tokenizer.js";
+include "parser.js";
+include "pretty.js";
+include "transforms.js";
+include "files.js";
+include "inherit_attrs.js";
+include "dom.js";
+include "hilite_cli.js";
+
+var src,build;
+
+// Build
+function build() {
+  var srcd=dirRead(src);
+
+  var jslang=null,langnames=[],aliases=[],sensitivity={ keyw:{},pred:{} };
+  foreach_vfile(srcd,function (f) { // Expanding the .lang files
+    if (!f.isDir && endsWith(f.fname,".lang")) {
+      if (jslang==null) jslang="";
+      var fname=vfilePathname(f);
+      var dir=path.dirname(fname)+"/";
+      fname=path.basename(fname);
+    //console.log(dir+";;"+fname);
+      fname=fname.substring(0,fname.length-5);
+      var js="";
+      var gen=function(name,tab) {
+        var res="var "+name+"={";
+        for (var i=0;i<tab.length;i++) {
+          res+=" \""+tab[i]+"\":1";
+          if (i+1<tab.length) res+=",";
+        }
+        res+=" };";
+        return res;
+      };
+      if (fname=="html") {
+        var line=f.val.split("\n");
+        var do_selftag=false,selftag="",
+            do_optclose=false,optclose="",
+            do_cdata=false,cdata="";
+        var reset=function() { do_selftag=do_optclose=do_cdata=false; };
+        for (var i=0;i<line.length;i++) {
+          if (length(line[i])>1 && line[i][0]=="#") continue;
+          var s=trim(line[i]," ",1,1);
+          if (s=="selftag") reset(),do_selftag=true;
+          else
+          if (s=="optclose") reset(),do_optclose=true;
+          else
+          if (s=="cdata") reset(),do_cdata=true;
+          else {
+            if (do_selftag) selftag+=s+" ";
+            if (do_optclose) optclose+=s+" ";
+            if (do_cdata) cdata+=s+" ";
+          }
+        }
+        selftag=trim(selftag," ",1,1).split(" ");
+        optclose=trim(optclose," ",1,1).split(" ");
+        cdata=trim(cdata," ",1,1).split(" ");
+        js+="// html\n";
+        js+=gen("selftag",selftag)+"\n";
+        js+=gen("optclose",optclose)+"\n";
+        js+=gen("cdata",cdata)+"\n";
+        langnames.push("html");
+      }
+      else {
+        var line=f.val.split("\n");
+        var do_op=false,op="",
+            do_keyw=false,keyw="",
+            do_pred=false,pred="",
+            keyw_sensitive=true,
+            pred_sensitive=true;
+        var reset=function() { do_op=do_keyw=do_pred=false; };
+        for (var i=0;i<line.length;i++) {
+          if (length(line[i])>1 && line[i][0]=="#") continue;
+          var s=trim(line[i]," ",1,1);
+          if (startsWith(s,"alias ")) {
+            reset();
+            s=trim(s.substring(6,s.length)," ",true,true);
+            aliases.push([s,fname]);
+          }
+          if (s=="op") reset(),do_op=true;
+          else
+          if (s=="keyw" || startsWith(s,"keyw ")) {
+            if (startsWith(s,"keyw ")) {
+              s=trim(s.substring(5,s.length)," ",true,true);
+              if (s=="sensitive") keyw_sensitive=true;
+              if (s=="insensitive") keyw_sensitive=false;
+            }
+            reset(),do_keyw=true;
+          }
+          else
+          if (s=="pred" || startsWith(s,"pred ")) {
+            if (startsWith(s,"pred ")) {
+              s=trim(s.substring(5,s.length)," ",true,true);
+              if (s=="sensitive") pred_sensitive=true;
+              if (s=="insensitive") pred_sensitive=false;
+            }
+            reset(),do_pred=true;
+          }
+          else {
+            if (do_op) op+=s+" ";
+            if (do_keyw) {
+              if (!keyw_sensitive) s=s.toLowerCase();
+              keyw+=s+" ";
+            }
+            if (do_pred) {
+              if (!pred_sensitive) s=s.toLowerCase();
+              pred+=s+" ";
+            }
+          }
+        }
+        op=trim(op," ",1,1).split(" ");
+        keyw=trim(keyw," ",1,1).split(" ");
+        pred=trim(pred," ",1,1).split(" ");
+        js+="// "+fname+"\n";
+        js+=gen(fname+"op",op)+"\n";
+        js+=gen(fname+"keyw",keyw)+"\n";
+        js+=gen(fname+"pred",pred)+"\n";
+        langnames.push(fname);
+        sensitivity.keyw[fname]=keyw_sensitive;
+        sensitivity.pred[fname]=pred_sensitive;
+      }
+      jslang+=js+"\n";
+    }
+  });
+  if (jslang!=null) {
+    jslang+="// lang\nvar lang={\n";
+    jslang+="  \"html\":{ \"style\": { \"code\":\"html\", \"plain\":\"phtml\" } },\n";
+    for (var i=0;i<langnames.length;i++) {
+      var lang=langnames[i];
+      if (lang!="html") {
+        jslang+="  \""+lang+"\":{ \"style\":\n    { \"code\":\""+lang+"\", \"plain\":\"p"+lang+"\" },\n";
+        jslang+="    \"op\":"+lang+"op, \"keyw\":"+lang+"keyw, \"pred\":"+lang+"pred, \"keyw_sensitive\":"+sensitivity.keyw[lang]+", \"pred_sensitive\":"+sensitivity.pred[lang]+" }";
+        if (i+1<langnames.length) jslang+=",";
+        jslang+="\n";
+      }
+    }
+    jslang="// This file has been generated from the .lang files in your src directory. Don't modify it directly.\n"+jslang;
+    jslang+="};\n"
+    for (var i=0;i<aliases.length;i++) {
+      jslang+="lang[\""+aliases[i][0]+"\"]=lang[\""+aliases[i][1]+"\"];\n";
+    }
+    fileWrite(src+"/langs.js",jslang);
+  }
+
+  foreach_vfile(srcd,function (f) { // Expanding the .prj files
+    if (!f.isDir && endsWith(f.fname,".prj")) {
+      var fname=vfilePathname(f);
+      var dir=path.dirname(fname)+"/";
+      fname=path.basename(fname);
+      fname=fname.substring(0,fname.length-3)+"js";
+    //console.log(dir+";;"+fname);
+      var line=f.val.split("\n");
+      var js="";
+      for (var i=0;i<line.length;i++) {
+        var incl=trim(line[i]," ",1,1);
+        if (startsWith(incl,"include")) {
+          incl=incl.substring(7,incl.length);
+          incl=trim(incl," ;",1,1);
+          incl=trim(incl,"\"",1,1);
+          js+=fileRead(dir+incl,"ascii")+"\n\n";
+        //console.log(incl);
+        }
+        else {
+          js+=line[i];
+          if (i<line.length) js+="\n";
+        }
+      }
+      console.log("Writing "+build+"/"+fname);
+      fileWrite(build+"/"+fname,js);
+    }
+  });
+}
+
+// Validate
+function validate() {
+  var srcd=dirRead(src);
+  hilite_plaintextInit();
+
+  foreach_vfile(srcd,function (f) { // Validating the .html files
+    if (!f.isDir && (endsWith(f.fname,".txt") || endsWith(f.fname,".html"))) { // TODO: Remove validating .txt files as HTML
+      console.log("Validating "+f.fname);
+      foreach_elt(f.val,function(node) {
+        if (node.tag=="hilite") {
+          node.elts=[hilite_hilite(node.attrs,tagCreate("<>","",node.elts))];
+          node.tag="div";
+          node.attrs={};
+        }
+        else
+        if (node.tag=="script") {
+          node.elts=[hilite_script(node.attrs,tagCreate("<>","",node.elts))];
+          node.tag="span";
+          node.attrs={};
+        }
+        return node;
+      });
+    //console.log(htmlSerialize(f.val));
+    }
+  });
+}
+
+// Main
+function main() {
+  SERVER=true;
+
+  var operation=build;
+  if (process.argv[2]=="-build" || process.argv[2]=="-validate") {
+    if (process.argv[2]=="-validate") operation=validate;
+    argvRemove(process.argv,2);
+  }
+  if (length(process.argv)<3) src=".";
+                         else src=trim(process.argv[2],"/",false,true);
+  if (length(process.argv)<4) build=".";
+                         else build=trim(process.argv[3],"/",false,true);
+
+/*console.log("src="+src);
+  console.log("build="+build);
+  console.log("---");*/
+  operation();
+}
+main();

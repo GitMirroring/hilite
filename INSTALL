@@ -1,0 +1,33 @@
+
+--------------------------------------------------------------------------
+Compiling hilite.js
+--------------------------------------------------------------------------
+
+1. Compile
+
+Just type
+
+  ./configure ; make
+
+for compiling (the build depends on gcc and node.js, thus to compile,
+you must have those packages installed on your computer).
+
+
+2. Feedback
+
+   Be cool and let us know if you like or dislike the program; see
+
+        http://hilite.cmsgo.net
+
+   It is very useful for us to have a rough idea about the number of
+   users and why they are interested in hilite.js. Furthermore, we will
+   always be glad to receive your suggestions and problems.
+
+   Enjoy !
+
+
+Copyright (C) 2016, 2017  Sebastian Heimpel and Henri Lesourd
+
+Copying and distribution of this file, with or without modification, are
+permitted in any medium without royalty provided the copyright notice and
+this notice are preserved. This file is offered as-is, without any warranty.

@@ -1,0 +1,40 @@
+#!/bin/bash
+
+#
+# configure
+#
+# Copyright (C) 2017  Sebastian Heimpel and Henri Lesourd
+#
+#  This file is part of hilite.js.
+#
+#  hilite.js is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  hilite.js is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with hilite.js.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+X="`which gcc 2>/dev/null`"
+
+if [[ $X == "" ]]; then
+  echo "gcc not found"
+  exit 1
+else
+  echo "gcc found"
+fi
+
+#X="`which node 2>/dev/null`"
+#
+#if [[ $X == "" ]]; then
+#  echo "node.js not found"
+#  exit 1
+#else
+#  echo "node.js found"
+#fi
